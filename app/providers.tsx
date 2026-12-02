@@ -16,7 +16,7 @@ export function Providers({
     <SessionProvider session={session}>
       <ThemeProvider
         attribute="class"
-        defaultTheme="dark"
+        defaultTheme="system"
         themes={["light", "dark", "system"]}
         enableSystem
         disableTransitionOnChange

@@ -210,7 +210,7 @@ export function RecommendedLawyers({ recommendedData, recommendedCategories, law
                   onClick={() => handleCategoryChange(index)}
                   className={`recommended-lawyers-category-button whitespace-nowrap text-center flex-1 min-w-0 justify-center px-5 py-4 rounded-lg text-sm font-semibold transition-colors duration-200 cursor-pointer ${safeActiveIdx === index
                     ? "bg-black text-white shadow-lg flex"
-                    : "bg-[#0da192] hover:bg-[#0b8b7e] text-white hidden md:flex"
+                    : "bg-primary hover:bg-primary-hover text-white hidden md:flex"
                     }`}
                 >
                   {nazwa}
@@ -231,7 +231,7 @@ export function RecommendedLawyers({ recommendedData, recommendedCategories, law
                 )}
                 aria-label="Poprzedni slajd"
               >
-                <ChevronLeft className="w-5 h-5 text-foreground" />
+                <ChevronLeft className="w-5 h-5 text-white" />
               </motion.button>
               <motion.button
                 onClick={handleNext}
@@ -244,7 +244,7 @@ export function RecommendedLawyers({ recommendedData, recommendedCategories, law
                 )}
                 aria-label="Następny slajd"
               >
-                <ChevronRight className="w-5 h-5 text-foreground" />
+                <ChevronRight className="w-5 h-5 text-white" />
               </motion.button>
             </div>
           </div>
@@ -301,7 +301,7 @@ export function RecommendedLawyers({ recommendedData, recommendedCategories, law
                     )}
                     title={isLoggedIn ? title : undefined}
                   >
-                    <Icon className={cn("w-4.5 h-4.5 text-foreground", Icon === Phone && "fill-white")} />
+                    <Icon className={cn("w-4.5 h-4.5 text-white", Icon === Phone && "fill-white")} />
                   </button>
                 );
 
@@ -383,7 +383,7 @@ export function RecommendedLawyers({ recommendedData, recommendedCategories, law
                         </span>
                       </h3>
                       {/* Location text */}
-                      <p className="text-xs text-[#C5A66F] flex items-center justify-center gap-1.5 mb-4">
+                      <p className="text-xs text-[#8a6a2a] dark:text-[#cda567] flex items-center justify-center gap-1.5 mb-4">
                         <MapPin className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                         {firm.miasto}{firm.voivodeship?.nazwa ? `, ${firm.voivodeship.nazwa}` : ""}
                       </p>
@@ -425,7 +425,7 @@ export function RecommendedLawyers({ recommendedData, recommendedCategories, law
                         className="w-10 h-10 rounded-lg bg-primary hover:bg-primary-dark absolute right-0.25 bottom-0.25 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 shadow-md"
                         title="Zobacz pełny profil"
                       >
-                        <ArrowUpRight className="w-5 h-5 text-foreground" />
+                        <ArrowUpRight className="w-5 h-5 text-white" />
                       </span>
                     </div>
                   </div>

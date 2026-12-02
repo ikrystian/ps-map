@@ -380,7 +380,7 @@ export default function PublicHeader({
   // motywu strony) — stąd klasa `dark` na kontenerze, która spina tokeny
   // i warianty `dark:` w środku, tak samo jak w Hero/ExpertCTA/stopce.
   return (
-    <header className="dark fixed left-0 top-0 right-0 z-50 flex-shrink-0 backdrop-blur-md shadow-lg shadow-black/70 top-bar-public bg-background/40">
+    <header className="dark fixed left-0 top-0 right-0 z-50 flex-shrink-0 backdrop-blur-md shadow-lg shadow-black/70 top-bar-public bg-background/90 text-foreground">
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
@@ -773,6 +773,7 @@ export default function PublicHeader({
           <div className="flex items-center gap-2 min-[400px]:gap-3 md:gap-4">
             {isAuthenticated && userRole ? (
               <div className="flex items-center gap-2 min-[400px]:gap-3">
+                <ThemeToggle className="hidden lg:inline-flex" />
                 {userRole === "CLIENT" && (
                   <>
                     <AddCaseButton
@@ -800,6 +801,7 @@ export default function PublicHeader({
               </div>
             ) : (
               <div className="flex items-center gap-4">
+                <ThemeToggle className="hidden lg:inline-flex" />
                 <AddCaseButton href="/dodaj-sprawe" className="flex lg:hidden" />
                 <AddMenuButton className="hidden lg:flex" />
                 <Link href="/logowanie" className="hidden xl:flex">
@@ -855,13 +857,6 @@ export default function PublicHeader({
                             Moje konto
                           </Button>
                         </Link>
-                        <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-4 py-3">
-                          <div>
-                            <p className="text-sm font-medium text-foreground">Motyw</p>
-                            <p className="text-xs text-muted-foreground">Dopasuj wygląd aplikacji</p>
-                          </div>
-                          <ThemeToggle variant="segmented" />
-                        </div>
                       </div>
                     )}
 
@@ -888,6 +883,14 @@ export default function PublicHeader({
                         </Button>
                       </div>
                     )}
+
+                    <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-4 py-3">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">Motyw</p>
+                        <p className="text-xs text-muted-foreground">Dopasuj wygląd aplikacji</p>
+                      </div>
+                      <ThemeToggle variant="segmented" />
+                    </div>
 
                     {/* Links & Accordions */}
                     <div className="space-y-4">
@@ -1189,7 +1192,7 @@ export default function PublicHeader({
                           className="bg-transparent border-0 outline-none w-full text-sm placeholder:text-muted-foreground text-foreground focus:ring-0"
                         />
                       </div>
-                      <Button type="submit" className="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold h-11 rounded-lg transition-colors cursor-pointer text-sm border-0">
+                      <Button type="submit" className="w-full bg-primary hover:bg-primary-hover text-white font-semibold h-11 rounded-lg transition-colors cursor-pointer text-sm border-0">
                         Wyszukaj
                       </Button>
                     </form>
@@ -1589,7 +1592,7 @@ export default function PublicHeader({
                 {/* Submit button */}
                 <Button
                   type="submit"
-                  className="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-8 h-12 rounded-lg transition-colors border-0 flex items-center justify-center gap-2 cursor-pointer text-sm"
+                  className="bg-primary hover:bg-primary-hover text-white font-semibold px-8 h-12 rounded-lg transition-colors border-0 flex items-center justify-center gap-2 cursor-pointer text-sm"
                 >
                   Wyszukaj
                 </Button>

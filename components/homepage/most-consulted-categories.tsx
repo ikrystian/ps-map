@@ -184,7 +184,7 @@ export function MostConsultedCategories({
                   }
                 }}
                 className={`flex flex-col items-center justify-center p-1 md:p-4 text-center h-[96px] md:h-[140px] rounded-2xl cursor-pointer select-none transition-all duration-300 shadow-md shrink-0 w-[124px] md:w-auto md:shrink ${isActive
-                  ? "bg-[#0da192] text-white border border-transparent scale-[1.03]"
+                  ? "bg-primary text-white border border-transparent scale-[1.03]"
                   : "bg-card text-foreground/80 border border-border/60 hover:bg-card hover:border-border/80 hover:text-foreground"
                   }`}
               >
@@ -270,7 +270,7 @@ export function MostConsultedCategories({
                     >
                       <Icon
                         className={cn(
-                          "w-4.5 h-4.5 text-foreground",
+                          "w-4.5 h-4.5 text-white",
                           Icon === Phone && "fill-white",
                         )}
                       />
@@ -349,7 +349,7 @@ export function MostConsultedCategories({
                             {firm.nazwa}
                           </span>
                         </h3>
-                        <p className="text-xs text-[#C5A66F] flex items-center justify-center gap-1.5 mb-3">
+                        <p className="text-xs text-[#8a6a2a] dark:text-[#cda567] flex items-center justify-center gap-1.5 mb-3">
                           <MapPin className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                           {firm.miasto}
                           {firm.voivodeship?.nazwa
@@ -395,7 +395,7 @@ export function MostConsultedCategories({
                           className="w-10 h-10 rounded-lg bg-primary hover:bg-primary-dark absolute right-0 bottom-0 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 shadow-md"
                           title="Zobacz pełny profil"
                         >
-                          <ArrowUpRight className="w-5 h-5 text-foreground" />
+                          <ArrowUpRight className="w-5 h-5 text-white" />
                         </span>
                       </div>
                     </div>
@@ -415,14 +415,14 @@ export function MostConsultedCategories({
             className="w-12 h-12 rounded-lg bg-primary hover:bg-primary-dark flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
             aria-label="Poprzedni slajd"
           >
-            <ChevronLeft className="w-5 h-5 text-foreground" />
+            <ChevronLeft className="w-5 h-5 text-white" />
           </button>
           <button
             onClick={handleNext}
             className="w-12 h-12 rounded-lg bg-primary hover:bg-primary-dark flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
             aria-label="Następny slajd"
           >
-            <ChevronRight className="w-5 h-5 text-foreground" />
+            <ChevronRight className="w-5 h-5 text-white" />
           </button>
         </div>
       </div>

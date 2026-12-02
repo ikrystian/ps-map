@@ -1,6 +1,7 @@
 "use client";
 
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
+import { useIosSafariHome } from "@/hooks/use-ios-safari-home";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -119,6 +120,8 @@ const floatVariants = {
 
 export function SearchHelpSection() {
   const router = useRouter();
+  // iOS Safari: infinite loops are not started at all (Framer's instant mode can't finish them).
+  const isStaticHome = useIosSafariHome();
 
   const steps = [
     {
@@ -174,7 +177,7 @@ export function SearchHelpSection() {
           </span>{" "}
           szukasz
         </h2>
-        <p className="text-sm md:text-base text-[#A8A7A4] font-normal leading-relaxed text-center mb-6 max-w-2xl mx-auto  tracking-wide">
+        <p className="text-sm md:text-base text-[#5f6b68] dark:text-[#A8A7A4] font-normal leading-relaxed text-center mb-6 max-w-2xl mx-auto  tracking-wide">
           Dodaj swoją sprawę bez zbędnych formalności, czekaj na ofertę i
           wybierz tę, która najlepiej odpowiada Twoim potrzebom.
         </p>
@@ -196,7 +199,7 @@ export function SearchHelpSection() {
                 cy="70"
                 r="5"
                 fill="rgba(255, 255, 255, 0.45)"
-                animate={{ scale: [1, 1.6, 1], opacity: [0.45, 0.85, 0.45] }}
+                animate={isStaticHome ? undefined : { scale: [1, 1.6, 1], opacity: [0.45, 0.85, 0.45] }}
                 transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
               />
 
@@ -230,8 +233,7 @@ export function SearchHelpSection() {
             >
               {/* Outline Number */}
               <motion.span
-                className="font-playfair text-[56px] font-light text-transparent select-none mb-3 block leading-none"
-                style={{ WebkitTextStroke: "1px rgba(255, 255, 255, 0.28)" }}
+                className="font-playfair text-[56px] font-light text-transparent select-none mb-3 block leading-none [-webkit-text-stroke:1px_rgba(20,32,30,0.28)] dark:[-webkit-text-stroke:1px_rgba(255,255,255,0.28)]"
                 initial={{ opacity: 0, scale: 0.7 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
@@ -245,7 +247,7 @@ export function SearchHelpSection() {
                 <motion.div
                   custom={index}
                   variants={floatVariants}
-                  animate="animate"
+                  animate={isStaticHome ? undefined : "animate"}
                 >
                   {step.icon}
                 </motion.div>
@@ -264,7 +266,7 @@ export function SearchHelpSection() {
 
               {/* Description */}
               <motion.p
-                className="text-[#A8A7A4] text-xs md:text-sm font-normal leading-relaxed max-w-[320px]"
+                className="text-[#5f6b68] dark:text-[#A8A7A4] text-xs md:text-sm font-normal leading-relaxed max-w-[320px]"
                 initial={{ opacity: 0, y: 8 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}

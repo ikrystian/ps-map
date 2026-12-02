@@ -122,7 +122,7 @@ export const AnimatedTestimonials = ({
             <h3 className=" text-2xl font-light text-foreground">
               {testimonials[active].name}
             </h3>
-            <p className="text-[11px] font-semibold text-[#cda567] tracking-[0.12em] uppercase mt-1.5">
+            <p className="text-[11px] font-semibold text-[#8a6a2a] dark:text-[#cda567] tracking-[0.12em] uppercase mt-1.5">
               {testimonials[active].designation}
             </p>
             <motion.p className="text-lg text-foreground mt-8 italic leading-relaxed font-light">
@@ -158,14 +158,14 @@ export const AnimatedTestimonials = ({
                 className="w-10 h-10 rounded-lg bg-primary hover:bg-primary-dark text-white flex items-center justify-center group/button transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-md"
                 aria-label="Poprzednia opinia"
               >
-                <IconArrowLeft className="h-5 w-5 text-foreground group-hover/button:rotate-12 transition-transform duration-300" />
+                <IconArrowLeft className="h-5 w-5 text-white group-hover/button:rotate-12 transition-transform duration-300" />
               </button>
               <button
                 onClick={handleNext}
                 className="w-10 h-10 rounded-lg bg-primary hover:bg-primary-dark text-white flex items-center justify-center group/button transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-md"
                 aria-label="Następna opinia"
               >
-                <IconArrowRight className="h-5 w-5 text-foreground group-hover/button:-rotate-12 transition-transform duration-300" />
+                <IconArrowRight className="h-5 w-5 text-white group-hover/button:-rotate-12 transition-transform duration-300" />
               </button>
             </div>
           )}

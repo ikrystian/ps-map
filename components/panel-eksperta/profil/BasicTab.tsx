@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { Loader2, Upload, X, Image as ImageIcon, User, ShieldCheck, Building, MapPin, FileText, Lock, Zap, Lightbulb, ChevronDown, CheckCircle2 } from "lucide-react"
+import { Loader2, Upload, X, Image as ImageIcon, User, ShieldCheck, Building, MapPin, FileText, Lock, Zap, Lightbulb, ChevronDown, CheckCircle2, Info } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePermissions } from "@/hooks/usePermissions"
@@ -16,6 +16,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { BorderBeam } from "@/components/ui/border-beam"
 import { CoverBannerEditor } from "@/components/panel-eksperta/profil/CoverBannerEditor"
 import { IMAGE_VARIANTS } from "@/lib/image-variants"
+import { getYouTubeVideoId } from "@/lib/youtube"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 const RichTextEditor = dynamic(
@@ -36,6 +37,7 @@ interface BasicTabProps {
     opis: string
     logo: string
     zdjecieGlowne: string
+    filmYouTube: string
     oirpStatus: boolean
     oirpMiasto: string
     oirpWpis: string
@@ -501,6 +503,15 @@ export function BasicTab({
                   <p className="text-xs text-muted-foreground font-light mt-1">
                     Zdjęcie panoramiczne jako nagłówek profilu. Zalecany rozmiar: min. 2400×1200 px (proporcje 2:1).
                   </p>
+                  {getYouTubeVideoId(formData.filmYouTube) && (
+                    <p className="mt-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+                      <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                      <span>
+                        Masz dodany film YouTube (zakładka Multimedia) — to on wyświetla się w nagłówku profilu zamiast
+                        tego banneru. Banner pojawi się po usunięciu linku do filmu.
+                      </span>
+                    </p>
+                  )}
                 </div>
 
                 <div className="relative">

@@ -6,6 +6,7 @@ import TeamExpertsSection from "@/components/TeamExpertsSection";
 import type { Category } from "@/types/categories";
 import type { LawFirm } from "@/types/lawfirms";
 import { useSession } from "next-auth/react";
+import { useIosSafariHome } from "@/hooks/use-ios-safari-home";
 
 import { BenefitsSection } from "@/components/homepage/benefits-section";
 import { CategoriesGrid } from "@/components/homepage/categories-grid";
@@ -56,6 +57,7 @@ export default function HomePageClient({
   homepagePromotions,
 }: HomePageClientProps) {
   const { data: session } = useSession();
+  const isStaticHome = useIosSafariHome();
 
   return (
     <div className="min-h-screen">
@@ -125,7 +127,7 @@ export default function HomePageClient({
       {testimonials.length > 0 && (
         <section className="py-0 lg:py-15 bg-card border-t border-border/60 overflow-hidden">
           <div className="container mx-auto px-4 max-w-8xl relative">
-            <AnimatedTestimonials testimonials={testimonials} autoplay={true} />
+            <AnimatedTestimonials testimonials={testimonials} autoplay={!isStaticHome} />
           </div>
         </section>
       )}

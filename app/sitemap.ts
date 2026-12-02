@@ -1,6 +1,6 @@
 import { getPublicBlogCategories } from "@/lib/blog-categories"
 import { blogCategoryPath } from "@/lib/blog-category-url"
-import { getPublishedBlogPostSlugs } from "@/lib/blog-posts"
+import { blogPostModifiedAt, getPublishedBlogPostSlugs } from "@/lib/blog-posts"
 import { prisma } from "@/lib/prisma"
 import type { MetadataRoute } from "next"
 
@@ -85,7 +85,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const blogEntries: MetadataRoute.Sitemap = blogPosts.map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: post.updatedAt,
+    lastModified: blogPostModifiedAt(post) ?? undefined,
     changeFrequency: "monthly",
     priority: 0.5,
   }))

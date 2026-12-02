@@ -158,7 +158,7 @@ export function VideoConsultationSection() {
                   sizes="(max-width: 768px) 50vw, 33vw"
                   className="object-cover"
                 />
-                <span className="absolute top-2 left-2 rounded bg-white/15 text-foreground text-[10px] font-bold px-2 py-0.5">
+                <span className="absolute top-2 left-2 rounded bg-black/60 text-white text-[10px] font-bold px-2 py-0.5">
                   Klient
                 </span>
                 <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded bg-black/60 px-2 py-1 text-[11px] text-white">
@@ -168,7 +168,7 @@ export function VideoConsultationSection() {
 
               {/* Shared document overlay */}
               <div className="hidden md:flex absolute right-3 bottom-3 w-56 flex-col rounded-lg border border-border bg-card/95 backdrop-blur px-3 py-2 shadow-lg">
-                <div className="flex items-center gap-1.5 text-[11px] text-[#C5A66F] font-semibold mb-1.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#8a6a2a] dark:text-[#cda567] font-semibold mb-1.5">
                   <FileText className="w-3 h-3" /> Udostępniony dokument
                 </div>
                 <div className="flex items-center gap-2">

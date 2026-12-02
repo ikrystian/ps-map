@@ -1,4 +1,4 @@
-import { Coins, CreditCard, FileText, LogOut, Package, Settings, Sparkles, type LucideIcon } from "lucide-react"
+import { Coins, CreditCard, FileText, Gavel, LogOut, Package, Settings, Sparkles, type LucideIcon } from "lucide-react"
 import { useState } from "react"
 import { formatDate, formatPoints } from "@shared/format"
 import { Screen } from "@/components/Screen"
@@ -6,6 +6,7 @@ import { ConfirmSheet } from "@/components/Sheet"
 import { Avatar, Card, ErrorState, ListRow, PageHeader, Section, Skeleton } from "@/components/ui"
 import { useAuth } from "@/lib/auth"
 import { useLawFirm } from "@/lib/queries"
+import { useAccessQuery } from "../substitutions/queries"
 import { isPackageActive } from "./packageState"
 
 const LINKS: { to: string; label: string; hint: string; icon: LucideIcon }[] = [
@@ -16,10 +17,20 @@ const LINKS: { to: string; label: string; hint: string; icon: LucideIcon }[] = [
   { to: "/konto/ustawienia", label: "Ustawienia", hint: "Konto, powiadomienia, wygląd", icon: Settings },
 ]
 
+/** Widoczny tylko dla osób z dostępem do zastępstw (sprawdza API). */
+const SUBSTITUTIONS_LINK = {
+  to: "/zastepstwa",
+  label: "Zastępstwa procesowe",
+  hint: "Giełda, moje zlecenia i rozliczenia",
+  icon: Gavel,
+}
+
 export function AccountPage() {
   const { logout, user } = useAuth()
   const { data: lawFirm, error, refetch } = useLawFirm()
+  const { data: substitutionAccess } = useAccessQuery()
   const [logoutOpen, setLogoutOpen] = useState(false)
+  const links = substitutionAccess?.dostep ? [...LINKS.slice(0, 4), SUBSTITUTIONS_LINK, ...LINKS.slice(4)] : LINKS
 
   return (
     <Screen tabRoot header={<PageHeader title="Konto" />}>
@@ -57,7 +68,7 @@ export function AccountPage() {
 
       <Section title="Zarządzanie">
         <Card flush className="divide-y divide-border/70 overflow-hidden">
-          {LINKS.map(({ to, label, hint, icon }) => (
+          {links.map(({ to, label, hint, icon }) => (
             <ListRow key={to} to={to} label={label} hint={hint} icon={icon} />
           ))}
         </Card>

@@ -32,6 +32,7 @@ import { toast } from "@/components/ui/sonner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { expertAvatar } from "@/lib/expert-avatar"
+import { getYouTubeVideoId } from "@/lib/youtube"
 import { cn } from "@/lib/utils"
 import {
   FaFacebook as Facebook,
@@ -382,22 +383,14 @@ export default function LawFirmProfilePage({ initialName }: { initialName?: stri
     setIsStartingChat(true)
 
     try {
-      // Pobierz ID użytkownika eksperta
-      const lawFirmUserResponse = await fetch(`/api/law-firms/${lawFirm.id}`)
-      if (!lawFirmUserResponse.ok) {
-        throw new Error("Nie udało się pobrać danych eksperta")
-      }
-
-      const lawFirmData = await lawFirmUserResponse.json()
-
-      // Utwórz lub pobierz konwersację
+      // Utwórz lub pobierz konwersację (API samo znajduje konto eksperta po id kancelarii)
       const response = await fetch("/api/conversations", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          lawFirmUserId: lawFirmData.userId,
+          lawFirmId: lawFirm.id,
         }),
       })
 
@@ -473,15 +466,8 @@ export default function LawFirmProfilePage({ initialName }: { initialName?: stri
     )
   }
 
-  // Helper function to extract YouTube video ID
-  const getYouTubeVideoId = (url: string) => {
-    if (!url) return null
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/
-    const match = url.match(regExp)
-    return match && match[2].length === 11 ? match[2] : null
-  }
-
-  const youtubeVideoId = lawFirm?.filmYouTube ? getYouTubeVideoId(lawFirm.filmYouTube) : null
+  // Film w nagłówku zastępuje okładkę (patrz też notatka przy polu banneru w panelu eksperta)
+  const youtubeVideoId = getYouTubeVideoId(lawFirm?.filmYouTube)
   const hasCoverPhoto = !youtubeVideoId && !!lawFirm.zdjecieGlowne
 
   return (
@@ -1002,18 +988,6 @@ export default function LawFirmProfilePage({ initialName }: { initialName?: stri
                           {lawFirm.numerTelefonu2 && (
                             <p><a href={`tel:${lawFirm.numerTelefonu2}`} className="hover:text-primary transition-colors">{lawFirm.numerTelefonu2}</a></p>
                           )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-4 border-t border-border/30 pt-4">
-                      <div className="p-2.5 rounded-xl bg-primary/10 text-primary h-fit">
-                        <Mail className="h-5 w-5" />
-                      </div>
-                      <div className="space-y-1 flex-1">
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Email</p>
-                        <div className="text-sm text-foreground break-all">
-                          <a href={`mailto:${lawFirm.user?.email}`} className="hover:text-primary transition-colors font-semibold">{lawFirm.user?.email}</a>
                         </div>
                       </div>
                     </div>

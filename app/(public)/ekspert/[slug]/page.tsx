@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { stripHtmlTags } from "@/lib/utils"
 import { Metadata } from "next"
 import { getImageProps } from "next/image"
 import { notFound } from "next/navigation"
@@ -45,7 +46,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     const displayName = lawFirm.nazwa || lawFirm.nazwa
     const title = `${displayName} - Ekspert ${lawFirm.user?.miasto ?? ""}`
-    const description = lawFirm.opis || `Profil ekspertów prawnych z firmy ${displayName} w mieście ${lawFirm.user?.miasto ?? ""}. Zobacz specjalizacje, opinie klientów oraz wolne terminy konsultacji.`
+    // `opis` to HTML z edytora — do meta trafia sam tekst
+    const description = stripHtmlTags(lawFirm.opis) || `Profil ekspertów prawnych z firmy ${displayName} w mieście ${lawFirm.user?.miasto ?? ""}. Zobacz specjalizacje, opinie klientów oraz wolne terminy konsultacji.`
 
     return {
       title,

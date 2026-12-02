@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { ArrowRight, ShieldCheck, Users } from "lucide-react"
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
+import { useIosSafariHome } from "@/hooks/use-ios-safari-home"
 
 // Cząsteczki są dekoracją w tle — ładujemy je po stronie klienta, żeby nie blokowały hydracji
 // ani renderowania LCP (nagłówka).
@@ -23,8 +24,11 @@ function TypedPhrases() {
   const [phraseIndex, setPhraseIndex] = useState(0)
   const [text, setText] = useState(TYPED_PHRASES[0])
   const [isDeleting, setIsDeleting] = useState(false)
+  // iOS Safari: keep the first phrase fully written, no typing animation.
+  const isStaticHome = useIosSafariHome()
 
   useEffect(() => {
+    if (isStaticHome) return
     const phrase = TYPED_PHRASES[phraseIndex]
     // Pauza na pełnej frazie, szybkie kasowanie, spokojne wypisywanie
     const delay = !isDeleting && text === phrase ? 2400 : isDeleting ? 40 : 90
@@ -45,7 +49,7 @@ function TypedPhrases() {
     }, delay)
 
     return () => clearTimeout(timeout)
-  }, [text, isDeleting, phraseIndex])
+  }, [text, isDeleting, phraseIndex, isStaticHome])
 
   return (
     <span
@@ -61,6 +65,8 @@ function TypedPhrases() {
 }
 
 export function HeroSection() {
+  const isStaticHome = useIosSafariHome()
+
   return (
     <section className="dark relative min-h-screen flex items-center justify-center overflow-hidden hero-image pt-16">
       {/* Sekcja ma zawsze wyglądać jak w motywie ciemnym (niezależnie od
@@ -72,7 +78,8 @@ export function HeroSection() {
       <div className="absolute top-1/4 -left-1/4 w-[60%] h-[60%] bg-primary/20 rounded-full blur-[160px] animate-pulse z-0" />
       <div className="absolute bottom-1/4 -right-1/4 w-[60%] h-[60%] bg-teal-500/10 rounded-full blur-[160px] animate-pulse z-0" />
 
-      <ParticlesBackground />
+      {/* Particles are a canvas animation — not mounted on iOS Safari. */}
+      {!isStaticHome && <ParticlesBackground />}
 
       <div className="container mx-auto px-4 relative z-11 relative py-12">
         <div className="max-w-5xl mx-auto text-center">

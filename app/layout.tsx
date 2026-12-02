@@ -4,8 +4,10 @@ import CookieConsentBanner from "@/components/CookieConsent";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { HotjarAnalytics } from "@/components/Hotjar";
 import { MarketingPixels } from "@/components/MarketingPixels";
+import { IosSafariHomeGuard } from "@/components/IosSafariHomeGuard";
 import { CUSTOM_CSS_SETTING_KEY, isCustomCssEnabledForPath, sanitizeCustomCss } from "@/lib/custom-css";
 import { sanitizePixelId } from "@/lib/marketing-pixels";
+import { IOS_SAFARI_HOME_INLINE_SCRIPT } from "@/lib/ios-safari-home";
 import { SITE_OG_IMAGE, SITE_TWITTER_IMAGE } from "@/lib/og-image";
 import prisma from "@/lib/prisma";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -226,6 +228,8 @@ export default async function RootLayout({
   return (
     <html lang="pl" suppressHydrationWarning>
       <head>
+        {/* Runs before first paint: marks the front page on iOS Safari so CSS animations never start. */}
+        <script dangerouslySetInnerHTML={{ __html: IOS_SAFARI_HOME_INLINE_SCRIPT }} />
         {customCss ? <style id="custom-css" dangerouslySetInnerHTML={{ __html: customCss }} /> : null}
       </head>
       <body
@@ -234,6 +238,7 @@ export default async function RootLayout({
       >
         <GoogleAnalytics gaId={gaId} enabled={gaEnabled} />
         <Providers session={session}>
+          <IosSafariHomeGuard />
           <NextTopLoader
             color="var(--primary)"
             initialPosition={0.08}

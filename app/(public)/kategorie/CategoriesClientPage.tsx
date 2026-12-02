@@ -300,8 +300,8 @@ function CategoryGrid({ categories }: { categories: Category[] }) {
               <div className="absolute top-4 right-4 z-20">
                 <Badge
                   className={`backdrop-blur-md rounded-full px-3 py-1.5 text-xs font-bold gap-1.5 border transition-all ${isBusiness
-                    ? "bg-card/70 text-[#0da192] border-[#0da192]/30 hover:bg-card/90"
-                    : "bg-card/70 text-[#d7b56d] border-[#d7b56d]/30 hover:bg-card/90"
+                    ? "bg-card/70 text-primary border-[#0da192]/30 hover:bg-card/90"
+                    : "bg-card/70 text-[#8a6a2a] dark:text-[#d7b56d] border-[#d7b56d]/30 hover:bg-card/90"
                     }`}
                 >
                   {isBusiness ? (

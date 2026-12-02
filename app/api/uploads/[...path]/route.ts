@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth"
+import { fileResponse } from "@/lib/file-response"
 import { isInlineSafeMime } from "@/lib/file-validation"
 import { prisma } from "@/lib/prisma"
 import { existsSync } from "fs"
@@ -189,13 +190,11 @@ export async function GET(
       ? "inline"
       : `attachment; filename="${encodeURIComponent(fileName)}"`
 
-    return new NextResponse(fileBuffer as any, {
-      headers: {
-        "Content-Type": contentType,
-        "Content-Disposition": disposition,
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": isPublicCategory ? "public, max-age=31536000, immutable" : "private, no-cache",
-      },
+    return fileResponse(request, fileBuffer, {
+      "Content-Type": contentType,
+      "Content-Disposition": disposition,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": isPublicCategory ? "public, max-age=31536000, immutable" : "private, no-cache",
     })
   } catch (error) {
     console.error("Error serving file:", error)

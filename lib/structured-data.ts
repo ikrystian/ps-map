@@ -6,6 +6,7 @@
  * żeby JSON-LD i sitemap wskazywały te same URL-e.
  */
 import { COMPANY } from "@/lib/company"
+import { SITE_OG_IMAGE } from "@/lib/og-image"
 
 const FALLBACK_SITE_URL = "https://prostasprawa.pl"
 
@@ -44,6 +45,7 @@ export function organizationJsonLd(options: { socialUrls?: Array<string | null |
     legalName: COMPANY.name,
     url: getSiteUrl(),
     logo: absoluteUrl("/logo-color.svg"),
+    image: absoluteUrl(SITE_OG_IMAGE.url),
     email: COMPANY.email,
     telephone: COMPANY.phone,
     taxID: COMPANY.nip,

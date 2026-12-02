@@ -1,4 +1,5 @@
 import { auth } from "@/auth"
+import { incrementBlogPostViews } from "@/lib/blog-posts"
 import { prisma } from "@/lib/prisma"
 import { canManageBlog } from "@/lib/roles"
 import { NextRequest, NextResponse } from "next/server"
@@ -94,12 +95,7 @@ export async function GET(
 
     // Zwiększ licznik wyświetleń tylko dla faktycznie opublikowanych wpisów
     if (!isUnpublished) {
-      await prisma.blogPost.update({
-        where: { id: post.id },
-        data: {
-          wyswietlenia: post.wyswietlenia + 1,
-        },
-      })
+      await incrementBlogPostViews(post.id)
     }
 
     // Spłaszcz dane lokalizacyjne kancelarii (przeniesione do modelu User)

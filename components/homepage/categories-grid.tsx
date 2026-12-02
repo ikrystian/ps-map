@@ -135,7 +135,7 @@ export function CategoriesGrid({ categories }: CategoriesGridProps) {
 
             {/* Right side: Label & Title */}
             <div className="flex-1 flex flex-col justify-center gap-2 lg:pl-8">
-              <span className="text-xs font-semibold tracking-[0.25em] text-[#eab308] uppercase">
+              <span className="text-xs font-semibold tracking-[0.25em] text-[#8a6a2a] dark:text-[#eab308] uppercase">
                 O NAS
               </span>
               <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-playfair font-light text-foreground leading-tight">

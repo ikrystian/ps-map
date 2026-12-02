@@ -2,7 +2,9 @@ import { anonymizeUserAccount } from "@/lib/account-anonymization"
 import { cleanCityName } from "@/lib/city-name"
 import { auth } from "@/lib/auth"
 import { pickEditableCompanyDataFields } from "@/lib/biala-lista"
+import { toPublicLawFirm } from "@/lib/law-firm-public"
 import { USER_CONTACT_SELECT, flattenLawFirmUser } from "@/lib/law-firm-user"
+import { publishedBlogPostWhere } from "@/lib/blog-posts"
 import { hasActivePackage } from "@/lib/permissions"
 import { prisma } from "@/lib/prisma"
 import { NextRequest, NextResponse } from "next/server"
@@ -87,9 +89,7 @@ export async function GET(
           },
         },
         blogPosts: {
-          where: {
-            opublikowany: true,
-          },
+          where: publishedBlogPostWhere(),
           orderBy: {
             dataPublikacji: "desc",
           },
@@ -206,7 +206,16 @@ export async function GET(
       naUrlopie: lawFirm.user?.notificationSettings?.urlop === true,
     }
 
-    return NextResponse.json(parsedLawFirm)
+    // Pełny rekord (e-mail logowania, dane firmy, userId, opiekun konta, saldo punktów...) dostaje
+    // wyłącznie właściciel profilu — panel eksperta czyta go tym samym endpointem. Reszta świata
+    // dostaje tylko to, co widać na profilu publicznym.
+    const session = await auth()
+    const isOwner = !!session?.user?.id && session.user.id === lawFirm.userId
+
+    return NextResponse.json(isOwner ? parsedLawFirm : toPublicLawFirm(parsedLawFirm), {
+      // Odpowiedź zależy od ciasteczka sesji — nie może trafić do współdzielonego cache.
+      headers: { "Cache-Control": "private, no-store" },
+    })
   } catch (error) {
     console.error("Error fetching law firm:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

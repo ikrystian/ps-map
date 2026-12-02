@@ -26,6 +26,14 @@ import { HomePage } from "./pages/HomePage"
 import { LoginPage } from "./pages/LoginPage"
 import { ChatPage } from "./pages/messages/ChatPage"
 import { ConversationsPage } from "./pages/messages/ConversationsPage"
+import { AcceptedPage } from "./pages/substitutions/AcceptedPage"
+import { MarketPage } from "./pages/substitutions/MarketPage"
+import { OwnerOrderPage } from "./pages/substitutions/OwnerOrderPage"
+import { OwnerOrdersPage } from "./pages/substitutions/OwnerOrdersPage"
+import { SettlementsPage } from "./pages/substitutions/SettlementsPage"
+import { SubstitutionSettingsPage } from "./pages/substitutions/SubstitutionSettingsPage"
+import { SubstitutionsLayout } from "./pages/substitutions/SubstitutionsLayout"
+import { OrderWizardPage } from "./pages/substitutions/wizard/OrderWizardPage"
 
 const HOME = "/start"
 const TAB_ROOTS = new Set([
@@ -37,6 +45,7 @@ const TAB_ROOTS = new Set([
   "/konsultacje/zapytania",
   "/wiadomosci",
   "/konto",
+  "/zastepstwa",
 ])
 
 /**
@@ -89,6 +98,13 @@ export function App() {
           <Route path="konsultacje/zapytania" element={<RequestsPage />} />
           <Route path="wiadomosci" element={<ConversationsPage />} />
           <Route path="konto" element={<AccountPage />} />
+          <Route path="zastepstwa" element={<SubstitutionsLayout />}>
+            <Route index element={<MarketPage />} />
+            <Route path="moje" element={<OwnerOrdersPage />} />
+            <Route path="przyjete" element={<AcceptedPage />} />
+            <Route path="rozliczenia" element={<SettlementsPage />} />
+            <Route path="ustawienia" element={<SubstitutionSettingsPage />} />
+          </Route>
         </Route>
         <Route path="sprawy/polecenia/nowe" element={<NewReferralPage />} />
         <Route path="sprawy/:id" element={<CaseDetailPage />} />
@@ -102,6 +118,10 @@ export function App() {
         <Route path="konto/ustawienia" element={<SettingsPage />} />
         <Route path="konto/zamowienie" element={<CheckoutPage />} />
         <Route path="konto/zamowienie/:id" element={<OrderStatusPage />} />
+        <Route element={<SubstitutionsLayout />}>
+          <Route path="zastepstwa/dodaj" element={<OrderWizardPage />} />
+          <Route path="zastepstwa/moje/:id" element={<OwnerOrderPage />} />
+        </Route>
         <Route path="*" element={<Navigate to={HOME} replace />} />
       </Routes>
     </>

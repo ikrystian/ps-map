@@ -64,7 +64,7 @@ export function InfoDialog({
             onClick={() => onOpenChange(false)}
             className={`w-full rounded-xl h-11 text-sm font-semibold transition-all flex items-center justify-center gap-2 ${variant === "success"
                 ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 active:bg-emerald-700"
-                : "bg-[#0da192] hover:bg-[#0fbaa8] text-white shadow-lg shadow-[#0da192]/20 active:bg-[#0c9082]"
+                : "bg-primary hover:bg-primary-hover text-white shadow-lg shadow-[#0da192]/20 active:bg-primary-hover"
               }`}
           >
             {variant === "success" && <Sparkles className="h-4 w-4" />}

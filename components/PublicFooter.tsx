@@ -1,6 +1,7 @@
 "use client"
 
 import { SiteLogo } from "@/components/site-logo"
+import { ThemeToggle } from "@/components/theme-toggle"
 import {
   FaFacebook as Facebook,
   FaInstagram as Instagram,
@@ -304,6 +305,7 @@ export default function PublicFooter() {
                   <Icon className="h-4 w-4" />
                 </Link>
               ))}
+            <ThemeToggle variant="segmented" />
           </div>
         </div>
 

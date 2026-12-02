@@ -3,7 +3,7 @@ import type { LawFirm } from "@/types";
 
 const OraIcon = () => (
   <svg
-    className="w-4 h-4 text-foreground"
+    className="w-4 h-4 text-white"
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
@@ -65,7 +65,7 @@ export function OraBadge({
       <div className="bg-primary-dark p-1 md:p-0.5 rounded-md flex items-center justify-center transition-transform duration-300 group-hover:rotate-12">
         <OraIcon />
       </div>
-      <span className="text-foreground">{chamberText}</span>
+      <span className="text-white">{chamberText}</span>
     </div>
   );
 }

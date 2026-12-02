@@ -850,7 +850,7 @@ export default function DodajSprawaClientPage() {
                   isCompleted
                     ? "border-transparent bg-primary text-primary-foreground"
                     : isCurrent
-                      ? "border-primary bg-primary/10 text-white shadow-md shadow-primary/30 animate-pulse"
+                      ? "border-primary bg-primary/10 text-primary dark:text-white shadow-md shadow-primary/30 animate-pulse"
                       : "border-border/40 bg-background-sec/20 text-muted-foreground",
                 )}
               >

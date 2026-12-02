@@ -162,7 +162,7 @@ export function CategoryPromotedExpertsSlider({
                         "group-hover:scale-105"
                       )}
                     >
-                      <ArrowUpRight className="w-4 h-4 text-foreground" />
+                      <ArrowUpRight className="w-4 h-4 text-white" />
                     </span>
                   </div>
                 </div>

@@ -968,7 +968,7 @@ export default function BlogPageClient({
                   <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-black/15" />
                   <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
 
-                  <div className="relative max-w-4xl p-6 sm:p-10 lg:p-12">
+                  <div className="on-dark relative max-w-4xl p-6 sm:p-10 lg:p-12">
                     <div className="mb-4 flex flex-wrap items-center gap-2.5">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground shadow-xs">
                         <Sparkles className="h-3 w-3" />

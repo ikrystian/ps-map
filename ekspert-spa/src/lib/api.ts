@@ -3,7 +3,12 @@ const DEFAULT_API_URL = import.meta.env.DEV ? "http://localhost:3000" : "https:/
 export const API_URL = (import.meta.env.VITE_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "")
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** Szczegóły z serwera, np. braki w kreatorze zastępstw. */
+    readonly details?: unknown
+  ) {
     super(message)
     this.name = "ApiError"
   }
@@ -47,7 +52,7 @@ async function send(path: string, { method = "GET", body, formData }: RequestOpt
   const data = await response.json().catch(() => null)
   // 401 przy aktywnym tokenie = sesja wygasła; odpowiedź logowania to tylko błędne hasło
   if (response.status === 401 && authToken) onUnauthorized?.()
-  throw new ApiError(data?.error ?? "Wystąpił błąd. Spróbuj ponownie.", response.status)
+  throw new ApiError(data?.error ?? "Wystąpił błąd. Spróbuj ponownie.", response.status, data?.details)
 }
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {

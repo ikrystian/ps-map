@@ -1,4 +1,4 @@
-import { getPublicBlogPostBySlug, getPublishedBlogPostSlugs, getRelatedBlogPosts } from "@/lib/blog-posts"
+import { blogPostModifiedAt, getPublicBlogPostBySlug, getPublishedBlogPostSlugs, getRelatedBlogPosts } from "@/lib/blog-posts"
 import { prisma } from "@/lib/prisma"
 import { Metadata, ResolvingMetadata } from "next"
 import { notFound } from "next/navigation"
@@ -48,6 +48,7 @@ export async function generateMetadata({ params }: PageProps, parent: ResolvingM
   const rawTitle = post.metaTitle || `${post.tytul} | Blog`
   const plainTextDescription = getPlainDescription(post).trim() || undefined
   const ogTitle = stripSiteBrand(rawTitle)
+  const modifiedAt = blogPostModifiedAt(post)
 
   // Obrazek udostępniania jest wspólny dla całego serwisu — celowo nie używamy
   // obrazka wyróżniającego wpisu.
@@ -64,7 +65,7 @@ export async function generateMetadata({ params }: PageProps, parent: ResolvingM
       siteName: parentMetadata.openGraph?.siteName,
       images: [SITE_OG_IMAGE],
       publishedTime: post.dataPublikacji ? new Date(post.dataPublikacji).toISOString() : undefined,
-      modifiedTime: post.updatedAt ? new Date(post.updatedAt).toISOString() : undefined,
+      modifiedTime: modifiedAt ? new Date(modifiedAt).toISOString() : undefined,
       section: post.category?.nazwa ?? undefined,
     },
     twitter: {
@@ -145,7 +146,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             obrazekWyrozniajacy: post.obrazekWyrozniajacy,
             dataPublikacji: post.dataPublikacji,
             createdAt: post.createdAt,
-            updatedAt: post.updatedAt,
+            updatedAt: blogPostModifiedAt(post),
             categoryName: post.category?.nazwa ?? null,
             author: post.lawFirm ? { nazwa: post.lawFirm.nazwa, slug: post.lawFirm.slug } : null,
           })}

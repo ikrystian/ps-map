@@ -1,5 +1,8 @@
 import { APP_TIME_ZONE, formatDate, plural } from "@shared/format"
 
+// Wspólne z panelem WWW: czas.ts zastępstw importuje strefę i odmiany z „@/lib/format”
+export { APP_TIME_ZONE, formatMonthYear, formatOffersCount, plural } from "@shared/format"
+
 type DateInput = string | Date
 
 const dayKeyFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: APP_TIME_ZONE })

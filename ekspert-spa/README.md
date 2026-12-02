@@ -20,11 +20,21 @@ Odpowiada dwóm grupom nawigacji panelu webowego (`app/panel-eksperta/layout.tsx
 | | Pakiet | `pakiet` | `/api/subscription-plans`, `/api/law-firms/me/subscribe` |
 | | Subskrypcje i płatności, faktury | `subskrypcje-i-platnosci`, `faktury` | `/api/orders`, `/api/invoices` |
 | | Ustawienia | `ustawienia` | `/api/notification-settings`, `/api/auth/account-info`, `/api/auth/login-history`, `/api/account/email-change`, `/api/auth/me` |
+| Zastępstwa procesowe | Giełda: zlecenia do przyjęcia, zapytania bezpośrednie, oferta | `zastepstwa` | `/api/substitutions/market`, `/api/substitutions/:id/offers`, `/api/substitutions/:id/actions` |
+| | Dodaj zlecenie (kreator), moje zlecenia, szczegóły zlecenia | `zastepstwa/dodaj`, `zastepstwa/moje`, `zastepstwa/moje/:id` | `/api/substitutions`, `/api/substitutions/:id`, `/api/substitutions/:id/publish`, `/api/substitutions/:id/actions`, `/api/substitutions/trusted` |
+| | Przyjęte przeze mnie | `zastepstwa/przyjete` | `/api/substitutions/accepted`, `/api/substitutions/:id/actions` |
+| | Rozliczenia | `zastepstwa/rozliczenia` | `/api/substitutions/settlements`, `/api/substitutions/:id/actions`, `/api/substitutions/:id/invoice-data` |
+| | Ustawienia zastępstw | `zastepstwa/ustawienia` | `/api/substitutions/settings` |
+
+Zastępstwa są w dolnym menu (zakładka po „Sprawach”) i w menu Konta, tylko dla osób z dostępem
+(`GET /api/substitutions/access`, pole `dostep`). Pięć sekcji modułu (Giełda, Moje zlecenia, Przyjęte,
+Rozliczenia, Ustawienia) przełącza pasek w nagłówku.
+Korzystają z tego samego API co panel WWW, z tokenem w nagłówku `Authorization` jak reszta aplikacji.
 
 Świadomie poza aplikacją: logowanie społecznościowe (konto bez hasła loguje się na stronie WWW),
 łączenie kont społecznościowych, konfiguracja dostępności konsultacji (część edycji profilu),
 filtr spraw po lokalizacji, kosz rozmów, blokowanie użytkowników oraz pozostałe sekcje panelu
-(profil, promowanie, statystyki, zastępstwa itd.).
+(profil, promowanie, statystyki itd.).
 
 ## Uruchomienie lokalne
 
@@ -151,9 +161,16 @@ odpytuje `/api/orders/:id` do czasu potwierdzenia płatności przez webhook.
 Czysta logika (formatowanie, etykiety statusów, cennik punktów) jest importowana z `../lib` przez
 alias `@shared`, a nie kopiowana. Importuj tak tylko pliki bez zależności serwerowych.
 
+Moduł zastępstw (`src/pages/substitutions`) importuje z `@shared/substitutions/*` także `date-fns` i `date-fns-tz`.
+Te pakiety są w `node_modules` głównego projektu, nie w SPA, więc aplikacja buduje się tylko w repozytorium
+`ps-map` z zainstalowanymi zależnościami głównymi.
+
 ## Znane ograniczenia
 
 - Brak powiadomień push i Socket.IO: Socket.IO autoryzuje ciasteczkiem, więc czat odpytuje API co 5 s,
   a lista rozmów co 15 s. Odpytywanie działa tylko na pierwszym planie.
 - Obserwowane i ukryte sprawy są zapisane lokalnie na urządzeniu, tak samo jak w panelu WWW.
 - Szkice ofert też są tylko na urządzeniu i znikają po wylogowaniu.
+- Zastępstwa: pliki (dokumenty sprawy, raport, pełnomocnictwo) idą na `/api/substitutions/:id/files`, a tej trasy
+  nie ma w głównym projekcie, także w panelu WWW. Dodawanie i pobieranie plików kończy się błędem, dopóki backend
+  nie dostanie tego endpointu. Reszta modułu działa bez zmian po stronie API.

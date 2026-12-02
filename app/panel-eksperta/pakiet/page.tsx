@@ -698,7 +698,7 @@ export default function LawFirmPackagePage() {
                 {cosmetic.badgeText && !isDowngrade && (
                   <div
                     style={kolor ? { backgroundColor: kolor, color: getContrastText(kolor) } : undefined}
-                    className={`absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-0.5 rounded-full text-sm font-bold uppercase tracking-wider text-foreground shadow-md ${cosmetic.popular ? "bg-primary" : "bg-secondary"
+                    className={`absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-0.5 rounded-full text-sm font-bold uppercase tracking-wider text-white shadow-md ${cosmetic.popular ? "bg-primary" : "bg-secondary"
                     }`}>
                     {cosmetic.badgeText}
                   </div>

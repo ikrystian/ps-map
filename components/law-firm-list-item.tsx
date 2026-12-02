@@ -334,7 +334,7 @@ export function LawFirmListItem({ lawFirm }: LawFirmListItemProps) {
                         />
                       ))}
                     </div>
-                    <span className="text-sm text-foreground  leading-none font-light">
+                    <span className="text-sm text-white leading-none font-light">
                       {lawFirm.reviewCount}{" "}
                       {getOpinieText(lawFirm.reviewCount)}
                     </span>
@@ -448,7 +448,7 @@ export function LawFirmListItem({ lawFirm }: LawFirmListItemProps) {
                   isHovered={isCardHovered}
                   duration={0.5}
                   repeatDelay={0}
-                  className="text-foreground"
+                  className="text-white"
                 />
               </div>
             </div>

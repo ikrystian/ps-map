@@ -173,7 +173,8 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { lawFirmUserId, clientUserId } = body
+    const { lawFirmUserId: bodyLawFirmUserId, lawFirmId, clientUserId } = body
+    let lawFirmUserId: string | undefined = bodyLawFirmUserId
 
     const userId = session.user.id
     const userRole = session.user.role
@@ -182,8 +183,16 @@ export async function POST(request: NextRequest) {
     let lawFirmUserQueryId = ""
 
     if (userRole === "CLIENT") {
+      // Profil publiczny nie zwraca userId eksperta — czat startuje z id kancelarii.
+      if (!lawFirmUserId && typeof lawFirmId === "string") {
+        const lawFirm = await prisma.lawFirm.findUnique({
+          where: { id: lawFirmId },
+          select: { userId: true },
+        })
+        lawFirmUserId = lawFirm?.userId
+      }
       clientUserQueryId = userId
-      lawFirmUserQueryId = lawFirmUserId
+      lawFirmUserQueryId = lawFirmUserId ?? ""
       if (!lawFirmUserId) {
         return Response.json(
           { error: "Brak ID eksperta" },

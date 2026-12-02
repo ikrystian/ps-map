@@ -505,7 +505,7 @@ export function Toggle({
   disabled,
   onChange,
 }: {
-  label: string
+  label: ReactNode
   description?: string
   checked: boolean
   disabled?: boolean

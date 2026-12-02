@@ -1,3 +1,4 @@
+import { fileResponse } from '@/lib/file-response';
 import { isInlineSafeMime } from '@/lib/file-validation';
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
@@ -77,7 +78,7 @@ export async function GET(
       headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
     }
 
-    return new Response(file, { headers });
+    return fileResponse(request, file, headers);
   } catch (error) {
     console.error('Error serving file:', error);
     return NextResponse.json({ error: 'Failed to serve file' }, { status: 500 });

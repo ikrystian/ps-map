@@ -112,7 +112,7 @@ export function NewExperts({ newLawFirms }: NewExpertsProps) {
                     className="absolute top-[118px] md:top-[268px] left-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-primary-dark hover:bg-primary-dark flex items-center justify-center text-white border-4 border-border transition-transform duration-300 hover:scale-110 shadow-lg z-20"
                     title="Zobacz profil"
                   >
-                    <ArrowUpRight className="w-5 h-5 text-foreground" />
+                    <ArrowUpRight className="w-5 h-5 text-white" />
                   </span>
 
                   {/* Content Section */}
@@ -130,7 +130,7 @@ export function NewExperts({ newLawFirms }: NewExpertsProps) {
                     </h3>
 
                     {/* Location details */}
-                    <p className="text-[11px] font-semibold text-[#cda567] tracking-wider mt-1">
+                    <p className="text-[11px] font-semibold text-[#8a6a2a] dark:text-[#cda567] tracking-wider mt-1">
                       {firm.miasto}, {voivodeship}
                     </p>
                   </div>

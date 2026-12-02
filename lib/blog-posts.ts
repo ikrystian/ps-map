@@ -161,8 +161,29 @@ export async function getPublicBlogPosts(
 export async function getPublishedBlogPostSlugs() {
   return prisma.blogPost.findMany({
     where: publishedBlogPostWhere(),
-    select: { slug: true, updatedAt: true },
+    select: { slug: true, lastEditedAt: true, dataPublikacji: true, createdAt: true },
   })
+}
+
+/**
+ * Data ostatniej zmiany treści wpisu — do `<lastmod>` w sitemap, `dateModified` w JSON-LD
+ * i `article:modified_time`. Celowo nie `updatedAt`: ten zmienia się też przy zliczaniu
+ * wyświetleń i dla wszystkich wpisów wskazywałby „dzisiaj", więc Google przestaje ufać lastmod.
+ */
+export function blogPostModifiedAt(post: {
+  lastEditedAt?: Date | string | null
+  dataPublikacji?: Date | string | null
+  createdAt?: Date | string | null
+}) {
+  return post.lastEditedAt ?? post.dataPublikacji ?? post.createdAt ?? null
+}
+
+/**
+ * Zlicza wyświetlenie wpisu atomowo i bez ruszania `updatedAt` — `prisma.blogPost.update`
+ * ustawiałby je na bieżący czas przy każdej odsłonie (pole `@updatedAt`).
+ */
+export async function incrementBlogPostViews(id: string) {
+  await prisma.$executeRaw`UPDATE "BlogPost" SET "wyswietlenia" = "wyswietlenia" + 1 WHERE "id" = ${id}`
 }
 
 const BLOG_POST_DETAIL_INCLUDE = {

@@ -219,7 +219,7 @@ export function AdBanner({ location, className }: AdBannerProps) {
             alt={ad.name}
             className="w-full h-full object-cover max-h-[400px] rounded-xl"
           />
-          <span className="absolute bottom-2 right-2 z-20 text-sm bg-black/60 backdrop-blur-xs text-muted-foreground px-1.5 py-0.5 rounded font-medium border border-border">
+          <span className="absolute bottom-2 right-2 z-20 text-sm bg-black/60 backdrop-blur-xs text-white/80 px-1.5 py-0.5 rounded font-medium border border-white/20">
             Reklama
           </span>
         </a>

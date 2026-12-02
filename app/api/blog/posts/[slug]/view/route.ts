@@ -1,3 +1,4 @@
+import { incrementBlogPostViews } from "@/lib/blog-posts"
 import { prisma } from "@/lib/prisma"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -24,10 +25,7 @@ export async function POST(
       return NextResponse.json({ success: false }, { status: 404 })
     }
 
-    await prisma.blogPost.update({
-      where: { id: post.id },
-      data: { wyswietlenia: { increment: 1 } },
-    })
+    await incrementBlogPostViews(post.id)
 
     return NextResponse.json({ success: true })
   } catch (error) {
