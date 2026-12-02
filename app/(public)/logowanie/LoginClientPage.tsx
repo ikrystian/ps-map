@@ -23,6 +23,9 @@ export default function LoginPage() {
     rawCallbackUrl && rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
       ? rawCallbackUrl
       : null
+  // Bez callbackUrl wracamy na /logowanie — proxy.ts przekierowuje zalogowanych do panelu
+  // właściwego dla roli (na sztywno /panel-klienta odsyłało ekspertów na stronę główną).
+  const socialCallbackUrl = callbackUrl ?? "/logowanie"
   const registered = searchParams.get("registered")
 
   const [email, setEmail] = useState("")
@@ -49,7 +52,7 @@ export default function LoginPage() {
     const oauthError = searchParams.get("error")
     if (oauthError) {
       if (oauthError === "OAuthSignin" || oauthError === "OAuthCallback" || oauthError === "AccessDenied") {
-        setError("Nie masz jeszcze konta. Aby korzystać z logowania przez Google, LinkedIn lub Facebook, musisz najpierw utworzyć konto używając standardowego formularza rejestracji.")
+        setError("Nie masz jeszcze konta połączonego z tym sposobem logowania. Zaloguj się przez Google, aby założyć konto, albo skorzystaj z formularza rejestracji.")
       } else if (oauthError === "BlockedAccount") {
         setError("Twoje konto zostało zablokowane. Skontaktuj się z administratorem.")
       } else if (oauthError === "PendingAccount") {
@@ -58,6 +61,12 @@ export default function LoginPage() {
         setError("Twoje konto jest nieaktywne. Skontaktuj się z administratorem.")
       } else if (oauthError === "DeletedAccount") {
         setError("To konto zostało usunięte, a dane zanonimizowane. Załóż nowe konto, aby korzystać z serwisu.")
+      } else if (oauthError === "EmailNotVerified") {
+        setError("Konto z tym adresem już istnieje, ale email nie został zweryfikowany. Sprawdź swoją skrzynkę pocztową i kliknij link weryfikacyjny.")
+      } else if (oauthError === "UnverifiedSocialEmail") {
+        setError("Adres email Twojego konta Google nie jest potwierdzony. Potwierdź go w Google lub zarejestruj się przez formularz.")
+      } else if (oauthError === "SocialLoginFailed") {
+        setError("Nie udało się zalogować. Spróbuj ponownie za chwilę.")
       } else {
         return // Don't clean up other unhandled errors
       }
@@ -251,7 +260,7 @@ export default function LoginPage() {
                 type="button"
                 variant="outline"
                 className="h-11"
-                onClick={() => signIn("google", { callbackUrl: callbackUrl ?? "/panel-klienta" })}
+                onClick={() => signIn("google", { callbackUrl: socialCallbackUrl })}
                 disabled={isLoading}
                 aria-label="Zaloguj się przez Google"
               >
@@ -261,7 +270,7 @@ export default function LoginPage() {
                 type="button"
                 variant="outline"
                 className="h-11"
-                onClick={() => signIn("linkedin", { callbackUrl: callbackUrl ?? "/panel-klienta" })}
+                onClick={() => signIn("linkedin", { callbackUrl: socialCallbackUrl })}
                 disabled={isLoading}
                 aria-label="Zaloguj się przez LinkedIn"
               >

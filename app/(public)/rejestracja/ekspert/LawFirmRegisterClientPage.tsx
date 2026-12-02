@@ -19,14 +19,15 @@ import {
   Zap
 } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
-import { useSession } from "next-auth/react"
+import { signIn } from "next-auth/react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { getBrowserTelemetry } from "@/lib/browser-telemetry"
 import { trackSpecialistRegistration } from "@/lib/marketing-pixels"
+import type { SocialRegistrationInfo } from "@/lib/social-registration"
 import { useEffect, useState } from "react"
 
-import { AuthLayout, PhoneVerificationDialog } from "@/components/auth"
+import { AuthLayout, PhoneVerificationDialog, SocialRegistrationBanner } from "@/components/auth"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -130,9 +131,13 @@ const COMPANY_SOURCE_LABELS: Record<string, string> = {
   CEIDG: "CEIDG",
 }
 
-export default function LawFirmRegistrationPage() {
+interface LawFirmRegistrationPageProps {
+  /** Rejestracja rozpoczęta logowaniem przez Google — bez hasła, z potwierdzonym adresem e-mail */
+  socialRegistration: SocialRegistrationInfo | null
+}
+
+export default function LawFirmRegistrationPage({ socialRegistration }: LawFirmRegistrationPageProps) {
   const router = useRouter()
-  const { data: session } = useSession()
   const searchParams = useSearchParams()
   const pathname = usePathname()
 
@@ -256,19 +261,17 @@ export default function LawFirmRegistrationPage() {
     localStorage.setItem("law_firm_registration_step", currentStep.toString())
   }, [formData, currentStep, isInitialized])
 
+  // Dane z konta Google. Po inicjalizacji z localStorage, bo adres musi zgadzać się z kontem
+  // Google niezależnie od wcześniej wpisanego; imię i nazwisko tylko uzupełniamy.
   useEffect(() => {
-    if (session?.user?.email) {
-      setFormData(prev => {
-        if (prev.email === session.user.email) {
-          return prev
-        }
-        return {
-          ...prev,
-          email: session.user.email || prev.email,
-        }
-      })
-    }
-  }, [session?.user?.email])
+    if (!isInitialized || !socialRegistration) return
+    setFormData(prev => ({
+      ...prev,
+      email: socialRegistration.email,
+      imieKontakt: prev.imieKontakt || socialRegistration.imie,
+      nazwiskoKontakt: prev.nazwiskoKontakt || socialRegistration.nazwisko,
+    }))
+  }, [isInitialized, socialRegistration])
 
   useEffect(() => {
     const fetchData = async () => {
@@ -469,10 +472,10 @@ export default function LawFirmRegistrationPage() {
         break
       case 4:
         schema = step4Schema
-        if (session) {
+        if (socialRegistration) {
           dataToValidate = {
             ...formData,
-            email: session.user?.email || "dummy@example.com",
+            email: socialRegistration.email,
             password: "dummypassword",
             confirmPassword: "dummypassword",
           }
@@ -640,7 +643,7 @@ export default function LawFirmRegistrationPage() {
         },
         body: JSON.stringify({
           email: formData.email,
-          password: formData.password,
+          password: socialRegistration ? undefined : formData.password,
           phoneVerificationToken,
           telemetry: getBrowserTelemetry(),
           expertiseCategoryId: formData.expertiseCategoryId || null,
@@ -661,7 +664,7 @@ export default function LawFirmRegistrationPage() {
           calaPolska: formData.calaPolska,
           voivodeshipsIds: formData.voivodeshipId ? [formData.voivodeshipId] : [],
           categoriesIds: selectedCategoryIds,
-          isSocialRegistration: !!session?.user,
+          isSocialRegistration: !!socialRegistration,
           // Dane firmy z Białej listy MF / KRS / CEIDG (tylko gdy rejestracja "jako firma")
           companyData: formData.rejestracjaJakoFirma ? formData.companyData : null,
         }),
@@ -681,6 +684,13 @@ export default function LawFirmRegistrationPage() {
 
       // Konwersja Meta/LinkedIn — tylko przy zgodzie na marketingowe cookies
       trackSpecialistRegistration()
+
+      // Adres z Google jest już potwierdzony, więc logujemy od razu — bez maila z linkiem
+      if (socialRegistration) {
+        const result = await signIn("social-registration", { redirect: false })
+        router.push(result?.error ? "/logowanie" : "/panel-eksperta")
+        return
+      }
 
       router.push(`/rejestracja/sukces?email=${encodeURIComponent(formData.email)}&role=LAW_FIRM`)
     } catch (error) {
@@ -1359,7 +1369,7 @@ export default function LawFirmRegistrationPage() {
             {/* Dane logowania i zgody */}
             <div className="space-y-4">
               <div className="space-y-">
-                {!session ? (
+                {!socialRegistration ? (
                   <>
                     <div className="space-y-2">
                       <Label htmlFor="email" className={cn(fieldErrors.email && "text-destructive")}>E-mail *</Label>
@@ -1456,8 +1466,8 @@ export default function LawFirmRegistrationPage() {
                   <div className="bg-primary/5 p-4 rounded-xl border border-primary/20 flex items-center gap-3">
                     <CheckCircle2 className="text-primary w-6 h-6 shrink-0" />
                     <div>
-                      <p className="font-semibold text-sm">Zalogowano przez Google/Facebook</p>
-                      <p className="text-xs text-muted-foreground">{session.user?.email}</p>
+                      <p className="font-semibold text-sm">Logowanie przez {socialRegistration.providerLabel}</p>
+                      <p className="text-xs text-muted-foreground">{socialRegistration.email}</p>
                     </div>
                   </div>
                 )}
@@ -1602,6 +1612,15 @@ Konsultacje prowadzisz online, a całe honorarium zostaje u Ciebie. "
             })}
           </div>
 
+          {socialRegistration && (
+            <div className="mb-8">
+              <SocialRegistrationBanner
+                info={socialRegistration}
+                hint="Uzupełnij formularz, aby założyć konto eksperta."
+              />
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-8 min-h-[400px] flex flex-col">
             <AnimatePresence mode="wait">
               {error && (
@@ -1659,7 +1678,9 @@ Konsultacje prowadzisz online, a całe honorarium zostaje u Ciebie. "
                 {currentStep === 4
                   ? isLoading
                     ? "Rejestrowanie..."
-                    : "Zarejestruj się"
+                    : socialRegistration
+                      ? "Dokończ rejestrację"
+                      : "Zarejestruj się"
                   : (
                     <>
                       Dalej
