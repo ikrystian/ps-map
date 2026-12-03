@@ -1,9 +1,10 @@
-import { AuthLayout } from "@/components/auth"
+import { AuthLayout, SocialRegistrationBanner } from "@/components/auth"
 import { Metadata } from "next"
 import Link from "next/link"
 import Image from "next/image"
 import { ArrowRight } from "lucide-react"
 import { prisma } from "@/lib/prisma"
+import { getSocialRegistrationInfo } from "@/lib/social-registration"
 import { UserRole } from "@prisma/client"
 
 export const dynamic = "force-dynamic"
@@ -17,6 +18,7 @@ export default async function RegistrationPage() {
   let expertsCount = 0
   let usersCount = 0
   let casesCount = 0
+  const socialRegistration = await getSocialRegistrationInfo()
 
   try {
     const [experts, users, cases] = await Promise.all([
@@ -67,6 +69,13 @@ export default async function RegistrationPage() {
             </Link>
           </p>
         </div>
+
+        {socialRegistration && (
+          <SocialRegistrationBanner
+            info={socialRegistration}
+            hint="Wybierz typ konta i uzupełnij formularz, aby dokończyć rejestrację."
+          />
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
           {/* Card 1 - Client */}

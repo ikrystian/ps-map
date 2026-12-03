@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma"
 
 import { getClientIp, rateLimit, tooManyRequestsResponse } from "@/lib/rate-limit"
 import { recordRegistrationAudit } from "@/lib/rodo-audit"
+import { getPendingSocialRegistration, SOCIAL_REGISTRATION_EXPIRED_MESSAGE } from "@/lib/social-registration"
 import { EmailType, UserRole } from "@prisma/client"
 import bcrypt from "bcryptjs"
 import crypto from "crypto"
@@ -32,7 +33,18 @@ export async function POST(request: NextRequest) {
     if (!rl.success) return tooManyRequestsResponse(rl.retryAfterSeconds)
 
     const body = await request.json()
-    const { email, password, isSocialRegistration, role: requestedRole, userData = {}, phoneVerificationToken } = body
+    const { password, isSocialRegistration, role: requestedRole, userData = {}, phoneVerificationToken } = body
+
+    // Rejestracja przez Google: tożsamość i adres e-mail pochodzą wyłącznie z ciasteczka
+    // wystawionego po zalogowaniu u dostawcy — sama flaga z formularza niczego nie dowodzi.
+    const pendingSocial = isSocialRegistration ? await getPendingSocialRegistration() : null
+    if (isSocialRegistration && !pendingSocial) {
+      return NextResponse.json(
+        { error: SOCIAL_REGISTRATION_EXPIRED_MESSAGE, socialRegistrationExpired: true },
+        { status: 401 }
+      )
+    }
+    const email = pendingSocial?.email ?? body.email
 
     // Bezpieczeństwo: rola NIE może być ustawiana dowolnie z publicznego endpointu.
     // Dozwolona jest wyłącznie rejestracja jako CLIENT lub LAW_FIRM — nigdy ADMIN.
@@ -47,7 +59,7 @@ export async function POST(request: NextRequest) {
     // zamiast sesji NextAuth. Nie dotyczy rejestracji społecznościowej ani
     // /rejestracja/klient i /rejestracja/ekspert, które tej flagi nigdy nie wysyłają.
     const issueCaseCreationTicket =
-      body.issueCaseCreationTicket === true && role === UserRole.CLIENT && !isSocialRegistration
+      body.issueCaseCreationTicket === true && role === UserRole.CLIENT && !pendingSocial
 
     // Walidacja
     if (!email || typeof email !== "string") {
@@ -59,7 +71,7 @@ export async function POST(request: NextRequest) {
 
     // Normalizacja emai/l
     const normalizedEmail = email.toLowerCase().trim()
-    if (!email || (!password && !isSocialRegistration)) {
+    if (!email || (!password && !pendingSocial)) {
       return NextResponse.json(
         { error: "Email i hasło są wymagane" },
         { status: 400 }
@@ -99,28 +111,10 @@ export async function POST(request: NextRequest) {
     })
 
     if (existingUser) {
-      // Jeśli to rejestracja społecznościowa i użytkownik istnieje, pozwól na kontynuację (łączenie konta)
-      if (isSocialRegistration) {
-        // Sprawdź czy użytkownik ma już rolę CLIENT
-        if (existingUser.role === "CLIENT") {
-          // Sprawdź czy ma profil klienta
-          const clientProfile = await prisma.client.findUnique({
-            where: { userId: existingUser.id }
-          })
-
-          if (clientProfile) {
-            return NextResponse.json(
-              { error: "Masz już konto klienta. Zaloguj się." },
-              { status: 400 }
-            )
-          }
-        }
-      } else {
-        return NextResponse.json(
-          { error: "Użytkownik o tym adresie email już istnieje" },
-          { status: 400 }
-        )
-      }
+      return NextResponse.json(
+        { error: "Użytkownik o tym adresie email już istnieje" },
+        { status: 400 }
+      )
     }
 
     // Weryfikacja numeru telefonu kodem SMS — MUSI przejść zanim powstanie konto
@@ -142,30 +136,29 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    let user;
-
-    if (existingUser && isSocialRegistration) {
-      // Aktualizuj istniejącego użytkownika
-      user = await prisma.user.update({
-        where: { id: existingUser.id },
-        data: {
-          role: "CLIENT", // Ustaw rolę na CLIENT (lub obsłuż multorole w przyszłości)
-        }
-      })
-    } else {
-      // Hashowanie hasła
-      const hashedPassword = await bcrypt.hash(password, 10)
-
-      // Utworzenie użytkownika — emailVerified zawsze null aż do kliknięcia linku
-      user = await prisma.user.create({
-        data: {
-          email: normalizedEmail,
-          password: hashedPassword,
-          role,
-          name: userData.name || null,
-        },
-      })
-    }
+    // Konto z Google nie ma hasła (można je ustawić przez „Zapomniałeś hasła?”), a jego adres
+    // potwierdził już dostawca. Przy zwykłej rejestracji emailVerified zostaje null aż do
+    // kliknięcia linku z maila.
+    const user = await prisma.user.create({
+      data: {
+        email: normalizedEmail,
+        password: pendingSocial ? null : await bcrypt.hash(password, 10),
+        role,
+        name: userData.name || null,
+        ...(pendingSocial
+          ? {
+              emailVerified: new Date(),
+              accounts: {
+                create: {
+                  type: pendingSocial.accountType,
+                  provider: pendingSocial.provider,
+                  providerAccountId: pendingSocial.providerAccountId,
+                },
+              },
+            }
+          : {}),
+      },
+    })
 
     // Bilet na jednorazowe utworzenie sprawy bez logowania — patrz komentarz przy
     // `issueCaseCreationTicket` wyżej. Ważny 30 minut, wystarczająco na dokończenie
@@ -182,8 +175,8 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // Generowanie tokenu weryfikacyjnego (tylko dla nowych użytkowników email/password)
-    if (!existingUser) {
+    // Generowanie tokenu weryfikacyjnego (tylko dla rejestracji e-mailem i hasłem)
+    if (!pendingSocial) {
       const verificationCode = Math.floor(100000 + Math.random() * 900000).toString()
       const verificationToken = crypto.randomBytes(32).toString('hex')
       const verificationExpiry = new Date()
@@ -436,15 +429,17 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        message: issueCaseCreationTicket
-          ? "Konto zostało utworzone. Sprawdź skrzynkę email i potwierdź adres, aby móc się zalogować."
-          : "Rejestracja zakończona pomyślnie. Sprawdź swoją skrzynkę email, aby potwierdzić adres.",
+        message: pendingSocial
+          ? "Rejestracja zakończona pomyślnie."
+          : issueCaseCreationTicket
+            ? "Konto zostało utworzone. Sprawdź skrzynkę email i potwierdź adres, aby móc się zalogować."
+            : "Rejestracja zakończona pomyślnie. Sprawdź swoją skrzynkę email, aby potwierdzić adres.",
         user: {
           id: user.id,
           email: user.email,
           role: user.role,
         },
-        requiresEmailVerification: true,
+        requiresEmailVerification: !pendingSocial,
         ...(caseCreationToken ? { caseCreationToken } : {}),
       },
       { status: 201 }

@@ -8,6 +8,7 @@ import { calculatePromotionBoost, getLawFirmHighlightType } from "@/lib/promotio
 import { computeRankingScore, sumPromotionSpentPoints } from "@/lib/ranking-score"
 import { EXPERTISE_CATEGORY_PATH_SELECT, formatExpertisePath } from "@/lib/expertise-category"
 import { recordRegistrationAudit } from "@/lib/rodo-audit"
+import { getPendingSocialRegistration, SOCIAL_REGISTRATION_EXPIRED_MESSAGE } from "@/lib/social-registration"
 import { PROMOTION_SPEND_TRANSACTION_TYPES } from "@/lib/points-ledger"
 import { EmailType, UserRole } from "@prisma/client"
 import bcrypt from "bcryptjs"
@@ -447,6 +448,21 @@ export async function POST(request: NextRequest) {
       (process.env.ALLOW_SKIP_EMAIL_VERIFICATION === "true" || process.env.NODE_ENV !== "production")
     body.skipEmailVerification = skipEmailVerification
 
+    // Rejestracja przez Google: tożsamość i adres e-mail pochodzą wyłącznie z ciasteczka
+    // wystawionego po zalogowaniu u dostawcy — sama flaga z formularza niczego nie dowodzi.
+    const pendingSocial = body.isSocialRegistration ? await getPendingSocialRegistration() : null
+    if (body.isSocialRegistration && !pendingSocial) {
+      return NextResponse.json(
+        { error: SOCIAL_REGISTRATION_EXPIRED_MESSAGE, socialRegistrationExpired: true },
+        { status: 401 }
+      )
+    }
+    if (pendingSocial) {
+      body.email = pendingSocial.email
+      // Pre-rejestracja z landing page (konto PENDING) dotyczy tylko formularza bez Google
+      body.skipEmailVerification = false
+    }
+
     // Walidacja wymaganych pól
     const requiredFields = [
       'email',
@@ -464,7 +480,7 @@ export async function POST(request: NextRequest) {
     ]
 
     // Jeśli rejestracja społecznościowa, hasło nie jest wymagane
-    if (body.isSocialRegistration) {
+    if (pendingSocial) {
       const passwordIndex = requiredFields.indexOf('password')
       if (passwordIndex > -1) {
         requiredFields.splice(passwordIndex, 1)
@@ -509,27 +525,10 @@ export async function POST(request: NextRequest) {
     })
 
     if (existingUser) {
-      if (body.isSocialRegistration) {
-        // Sprawdź czy użytkownik ma już rolę LAW_FIRM
-        if (existingUser.role === "LAW_FIRM") {
-          // Sprawdź czy ma profil eksperta
-          const lawFirmProfile = await prisma.lawFirm.findUnique({
-            where: { userId: existingUser.id }
-          })
-
-          if (lawFirmProfile) {
-            return NextResponse.json(
-              { error: "Masz już konto eksperta. Zaloguj się." },
-              { status: 409 }
-            )
-          }
-        }
-      } else {
-        return NextResponse.json(
-          { error: "Użytkownik o takim adresie email już istnieje" },
-          { status: 409 }
-        )
-      }
+      return NextResponse.json(
+        { error: "Użytkownik o takim adresie email już istnieje" },
+        { status: 409 }
+      )
     }
 
     // Sprawdź, czy NIP już istnieje (jeśli podano)
@@ -546,8 +545,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Hash hasła
-    const hashedPassword = await bcrypt.hash(body.password, 10)
+    // Hash hasła (konto z Google nie ma hasła — można je ustawić przez „Zapomniałeś hasła?”)
+    const hashedPassword = pendingSocial ? null : await bcrypt.hash(body.password, 10)
 
     // Walidacja istnienia relacji w bazie danych (np. po re-seeding)
     const voivodeship = await prisma.voivodeship.findUnique({
@@ -592,50 +591,41 @@ export async function POST(request: NextRequest) {
 
     // Utwórz użytkownika i eksperta w transakcji
     const result = await prisma.$transaction(async (tx: any) => {
-      let user;
-
-      if (existingUser && body.isSocialRegistration) {
-        // Aktualizuj istniejącego użytkownika (wraz z danymi kontaktowymi)
-        user = await tx.user.update({
-          where: { id: existingUser.id },
-          data: {
-            role: "LAW_FIRM",
-            imie: body.imieKontakt,
-            nazwisko: body.nazwiskoKontakt,
-            numerTelefonu: body.numerTelefonu,
-            telefonZweryfikowany: new Date(),
-            numerTelefonu2: body.numerTelefonu2 || null,
-            adres: body.adres,
-            kodPocztowy: body.kodPocztowy,
-            miasto: cleanCityName(body.miasto) || body.miasto,
-            voivodeshipId: body.voivodeshipId,
-          },
-        })
-      } else {
-        // Utwórz użytkownika (dane kontaktowe i adres należą do użytkownika)
-        user = await tx.user.create({
-          data: {
-            email: body.email,
-            password: hashedPassword,
-            name: body.nazwa,
-            role: "LAW_FIRM",
-            imie: body.imieKontakt,
-            nazwisko: body.nazwiskoKontakt,
-            numerTelefonu: body.numerTelefonu,
-            telefonZweryfikowany: new Date(),
-            numerTelefonu2: body.numerTelefonu2 || null,
-            adres: body.adres,
-            kodPocztowy: body.kodPocztowy,
-            miasto: cleanCityName(body.miasto) || body.miasto,
-            voivodeshipId: body.voivodeshipId,
-            // Pre-rejestracja z landing page (ps-landing): konto ma status PENDING i czeka
-            // na ręczne wysłanie maila aktywacyjnego przez admina (panel admin/users).
-            // emailVerified pozostaje null — użytkownik musi kliknąć link aktywacyjny.
-            emailVerified: undefined,
-            status: body.skipEmailVerification ? "PENDING" : "ACTIVE",
-          },
-        })
-      }
+      // Utwórz użytkownika (dane kontaktowe i adres należą do użytkownika)
+      const user = await tx.user.create({
+        data: {
+          email: body.email,
+          password: hashedPassword,
+          name: body.nazwa,
+          role: "LAW_FIRM",
+          imie: body.imieKontakt,
+          nazwisko: body.nazwiskoKontakt,
+          numerTelefonu: body.numerTelefonu,
+          telefonZweryfikowany: new Date(),
+          numerTelefonu2: body.numerTelefonu2 || null,
+          adres: body.adres,
+          kodPocztowy: body.kodPocztowy,
+          miasto: cleanCityName(body.miasto) || body.miasto,
+          voivodeshipId: body.voivodeshipId,
+          // Pre-rejestracja z landing page (ps-landing): konto ma status PENDING i czeka
+          // na ręczne wysłanie maila aktywacyjnego przez admina (panel admin/users).
+          // emailVerified pozostaje null — użytkownik musi kliknąć link aktywacyjny.
+          // Wyjątek: rejestracja przez Google, gdzie adres potwierdził już dostawca.
+          emailVerified: pendingSocial ? new Date() : undefined,
+          status: body.skipEmailVerification ? "PENDING" : "ACTIVE",
+          ...(pendingSocial
+            ? {
+                accounts: {
+                  create: {
+                    type: pendingSocial.accountType,
+                    provider: pendingSocial.provider,
+                    providerAccountId: pendingSocial.providerAccountId,
+                  },
+                },
+              }
+            : {}),
+        },
+      })
 
       // Określ główną kategorię (pierwsza z listy)
       const mainCategoryId = body.categoriesIds && Array.isArray(body.categoriesIds) && body.categoriesIds.length > 0
@@ -744,11 +734,11 @@ export async function POST(request: NextRequest) {
       return { user, lawFirm }
     })
 
-    // Generate verification token (valid for 24 hours) - ONLY for new users.
+    // Generate verification token (valid for 24 hours) - nie dotyczy rejestracji przez Google.
     // skipEmailVerification (np. pre-rejestracja z landing page) pomija wysyłkę maila.
     let emailSent = false;
 
-    if (!existingUser && !body.skipEmailVerification) {
+    if (!pendingSocial && !body.skipEmailVerification) {
       // Wygeneruj 6-cyfrowy kod weryfikacyjny oraz token do linku
       const verificationCode = Math.floor(100000 + Math.random() * 900000).toString()
       const token = crypto.randomBytes(32).toString('hex')
@@ -794,7 +784,7 @@ export async function POST(request: NextRequest) {
         console.error('Failed to send verification email to:', body.email)
         // Don't fail registration if email fails, just log it
       }
-    } else if (!existingUser && body.skipEmailVerification) {
+    } else if (body.skipEmailVerification) {
       // Pre-rejestracja z landing page (ps-landing): konto ma status PENDING i czeka na
       // ręczne zatwierdzenie — do użytkownika nie wysyłamy żadnego maila.
 
@@ -955,7 +945,9 @@ Zgoda na dane: ${body.zgodaPrzetwarzanie ? 'Tak' : 'Nie'}
 
     return NextResponse.json(
       {
-        message: "Ekspert została pomyślnie zarejestrowana. Sprawdź swoją skrzynkę email, aby potwierdzić adres email.",
+        message: pendingSocial
+          ? "Ekspert został pomyślnie zarejestrowany."
+          : "Ekspert został pomyślnie zarejestrowany. Sprawdź swoją skrzynkę email, aby potwierdzić adres email.",
         userId: result.user.id,
         lawFirmId: result.lawFirm.id,
         emailVerificationSent: emailSent,

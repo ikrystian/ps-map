@@ -2,8 +2,15 @@ import { verifyCredentials } from "@/lib/credentials-login"
 import { verifyImpersonationToken } from "@/lib/impersonation"
 import { logLoginAttempt } from "@/lib/login-history"
 import { prisma } from "@/lib/prisma"
+import {
+  clearPendingSocialRegistration,
+  getPendingSocialRegistration,
+  readAuthCallbackPath,
+  savePendingSocialRegistration,
+  supportsSocialRegistration,
+} from "@/lib/social-registration"
 import { PrismaAdapter } from "@auth/prisma-adapter"
-import type { NextAuthConfig, Session, User } from "next-auth"
+import type { Account, NextAuthConfig, Profile, Session, User } from "next-auth"
 import NextAuth from "next-auth"
 import type { JWT } from "next-auth/jwt"
 import Apple from "next-auth/providers/apple"
@@ -11,6 +18,40 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import Facebook from "next-auth/providers/facebook"
 import Google from "next-auth/providers/google"
 import LinkedIn from "next-auth/providers/linkedin"
+
+/** Kod błędu dla strony logowania, gdy konto nie może się zalogować; `null`, gdy może. */
+function blockedLoginError(user: { deletedAt: Date | null; status: string }): string | null {
+  // Konto usunięte (dane zanonimizowane) — logowanie niemożliwe
+  if (user.deletedAt) return "DeletedAccount"
+  if (user.status === "BLOCKED" || user.status === "SUSPENDED") return "BlockedAccount"
+  if (user.status === "PENDING") return "PendingAccount"
+  if (user.status === "INACTIVE") return "InactiveAccount"
+  return null
+}
+
+/**
+ * Pierwsze logowanie kontem dostawcy, którego nie ma w serwisie: zapamiętuje potwierdzoną
+ * tożsamość i zwraca adres wyboru typu konta. Konto zakładają dopiero formularze rejestracji.
+ */
+async function startSocialRegistration(
+  account: Account,
+  profile: Profile,
+  email: string
+): Promise<string> {
+  const nameParts = (profile.name ?? "").trim().split(/\s+/).filter(Boolean)
+
+  await savePendingSocialRegistration({
+    provider: account.provider,
+    providerAccountId: account.providerAccountId,
+    accountType: account.type,
+    email,
+    imie: profile.given_name || nameParts[0] || "",
+    nazwisko: profile.family_name || nameParts.slice(1).join(" "),
+    callbackPath: await readAuthCallbackPath(),
+  })
+
+  return "/rejestracja"
+}
 
 export const authOptions: NextAuthConfig = {
   // @ts-ignore - version mismatch between @auth/prisma-adapter and next-auth
@@ -110,6 +151,42 @@ export const authOptions: NextAuthConfig = {
           role: targetUser.role,
           image: targetUser.image,
           impersonatorId: parsed.impersonatorId ?? undefined,
+        }
+      },
+    }),
+    CredentialsProvider({
+      id: "social-registration",
+      name: "social-registration",
+      credentials: {},
+      // Zalogowanie zaraz po rejestracji przez Google. Tożsamość potwierdza zaszyfrowane
+      // ciasteczko z logowania u dostawcy (httpOnly), więc klient nie przesyła żadnych danych.
+      async authorize() {
+        const pending = await getPendingSocialRegistration()
+        if (!pending) return null
+
+        const account = await prisma.account.findUnique({
+          where: {
+            provider_providerAccountId: {
+              provider: pending.provider,
+              providerAccountId: pending.providerAccountId,
+            },
+          },
+          include: { user: true },
+        })
+        if (!account || blockedLoginError(account.user)) return null
+
+        await prisma.user.update({
+          where: { id: account.user.id },
+          data: { lastLogin: new Date() },
+        })
+        await clearPendingSocialRegistration()
+
+        return {
+          id: account.user.id,
+          email: account.user.email,
+          name: account.user.name,
+          role: account.user.role,
+          image: account.user.image,
         }
       },
     }),
@@ -282,81 +359,73 @@ export const authOptions: NextAuthConfig = {
       }
       return session
     },
-    async signIn({ user, account }: { user: User; account?: any }) {
-      // Handle OAuth sign-ins (Google, Facebook, Apple, LinkedIn).
-      // Provider "impersonate" traktujemy jak logowanie danymi (pomijamy logikę OAuth).
-      if (account?.provider !== "credentials" && account?.provider !== "impersonate") {
-        try {
-          const dbUser = await prisma.user.findUnique({
-            where: { id: user.id },
-            include: {
-              client: true,
-              lawFirm: true,
-            },
+    async signIn({ user, account, profile }: { user: User; account?: Account | null; profile?: Profile }) {
+      // Logowanie hasłem, impersonacja i logowanie po rejestracji przez Google sprawdzają
+      // konto we własnym `authorize()` — niżej obsługujemy wyłącznie OAuth.
+      if (!account || account.type === "credentials") return true
+
+      try {
+        // Dla połączonego konta `user` pochodzi z bazy; dla nieznanego Auth.js podstawia
+        // dane od dostawcy z losowym id, którego nie ma w bazie.
+        let dbUser = await prisma.user.findUnique({
+          where: { id: user.id },
+          include: { client: true },
+        })
+
+        if (!dbUser) {
+          // Pozostali dostawcy logują tylko konta połączone wcześniej w ustawieniach
+          if (!profile || !supportsSocialRegistration(account.provider)) return false
+
+          const email = user.email?.toLowerCase().trim()
+          if (!email || profile.email_verified !== true) {
+            return "/logowanie?error=UnverifiedSocialEmail"
+          }
+
+          dbUser = await prisma.user.findUnique({
+            where: { email },
+            include: { client: true },
           })
 
-          // Block OAuth registration - only allow login for existing users
-          // Users registered via form will have a password set
-          if (!dbUser || !dbUser.password) {
-            // This is a registration attempt via OAuth - not allowed
-            // Clean up user created by adapter if exists
-            if (dbUser?.id) {
-              await prisma.user.delete({
-                where: { id: dbUser.id }
-              }).catch(() => { })
-            }
-            return false
+          if (!dbUser) {
+            return await startSocialRegistration(account, profile, email)
           }
 
-          // Konto usunięte (dane zanonimizowane) — logowanie niemożliwe
-          if (dbUser.deletedAt) {
-            return "/logowanie?error=DeletedAccount"
+          // Konto z tym adresem już istnieje — Auth.js połączy je z kontem dostawcy. Adres musi
+          // być potwierdzony także u nas: inaczej ktoś mógłby założyć konto na cudzy e-mail
+          // i dostać się do niego swoim hasłem, gdy właściciel zaloguje się przez Google.
+          if (!dbUser.emailVerified && !blockedLoginError(dbUser)) {
+            return "/logowanie?error=EmailNotVerified"
           }
-
-          // Check if user is blocked or suspended
-          if (dbUser.status === "BLOCKED" || dbUser.status === "SUSPENDED") {
-            return "/logowanie?error=BlockedAccount"
-          }
-
-          // Check if user is pending approval
-          if (dbUser.status === "PENDING") {
-            return "/logowanie?error=PendingAccount"
-          }
-
-          // Check if user is inactive
-          if (dbUser.status === "INACTIVE") {
-            return "/logowanie?error=InactiveAccount"
-          }
-
-          // If user has CLIENT role but no Client profile, create one
-          if (dbUser.role === "CLIENT" && !dbUser.client) {
-            const nameParts = user.name?.split(" ") || []
-            const imie = nameParts[0] || "Użytkownik"
-            const nazwisko = nameParts.slice(1).join(" ") || "OAuth"
-
-            await prisma.client.create({
-              data: {
-                userId: dbUser.id,
-                imie,
-                nazwisko,
-                zgodaRegulamin: true, // Assumed consent via OAuth
-                zgodaNewsletter: false,
-                zgodaMarketing: false,
-              },
-            })
-          }
-
-          // If user has LAW_FIRM role but no LawFirm profile, they need to complete registration
-          // This case should redirect them to complete the profile
-          if (dbUser.role === "LAW_FIRM" && !dbUser.lawFirm) {
-            // Allow sign-in but they'll need to complete their profile
-            return true
-          }
-        } catch (error) {
-          console.error("Error in signIn callback:", error)
         }
+
+        const blockedError = blockedLoginError(dbUser)
+        if (blockedError) return `/logowanie?error=${blockedError}`
+
+        // If user has CLIENT role but no Client profile, create one
+        if (dbUser.role === "CLIENT" && !dbUser.client) {
+          const nameParts = user.name?.split(" ") || []
+          const imie = nameParts[0] || "Użytkownik"
+          const nazwisko = nameParts.slice(1).join(" ") || "OAuth"
+
+          await prisma.client.create({
+            data: {
+              userId: dbUser.id,
+              imie,
+              nazwisko,
+              zgodaRegulamin: true, // Assumed consent via OAuth
+              zgodaNewsletter: false,
+              zgodaMarketing: false,
+            },
+          })
+        }
+
+        return true
+      } catch (error) {
+        // Nie przepuszczamy logowania: przy `true` Auth.js sam założyłby konto
+        // z pominięciem formularza rejestracji.
+        console.error("Error in signIn callback:", error)
+        return "/logowanie?error=SocialLoginFailed"
       }
-      return true
     },
     async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
       // Jeśli URL jest relatywny lub z tej samej domeny

@@ -1,6 +1,6 @@
 "use client"
 
-import { AuthLayout, PhoneVerificationDialog } from "@/components/auth"
+import { AuthLayout, PhoneVerificationDialog, SocialRegistrationBanner } from "@/components/auth"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -18,7 +18,8 @@ import {
 import { cn } from "@/lib/utils"
 import { getBrowserTelemetry } from "@/lib/browser-telemetry"
 import { Check, ChevronDown, Eye, EyeOff } from "lucide-react"
-import { useSession } from "next-auth/react"
+import type { SocialRegistrationInfo } from "@/lib/social-registration"
+import { signIn } from "next-auth/react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -29,10 +30,14 @@ import { fetchShared } from "@/lib/shared-fetch"
 // Client-side cache for city searches to avoid redundant api queries
 const clientCitiesCache: Record<string, any[]> = {}
 
-export default function ClientRegistrationPage() {
+interface ClientRegistrationPageProps {
+  /** Rejestracja rozpoczęta logowaniem przez Google — bez hasła, z potwierdzonym adresem e-mail */
+  socialRegistration: SocialRegistrationInfo | null
+}
+
+export default function ClientRegistrationPage({ socialRegistration }: ClientRegistrationPageProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { data: session, status } = useSession()
 
   // Rejestracja z linku polecającego eksperta (/polecenie/[token])
   const referralToken = searchParams.get("referral")
@@ -262,16 +267,17 @@ export default function ClientRegistrationPage() {
     fetchReferral()
   }, [referralToken])
 
+  // Dane z konta Google. Po inicjalizacji z localStorage, bo adres musi zgadzać się z kontem
+  // Google niezależnie od wcześniej wpisanego; imię i nazwisko tylko uzupełniamy.
   useEffect(() => {
-    if (session?.user) {
-      setFormData(prev => ({
-        ...prev,
-        email: session.user.email || "",
-        imie: session.user.name?.split(" ")[0] || "",
-        nazwisko: session.user.name?.split(" ").slice(1).join(" ") || "",
-      }))
-    }
-  }, [session])
+    if (!isInitialized || !socialRegistration) return
+    setFormData(prev => ({
+      ...prev,
+      email: socialRegistration.email,
+      imie: prev.imie || socialRegistration.imie,
+      nazwisko: prev.nazwisko || socialRegistration.nazwisko,
+    }))
+  }, [isInitialized, socialRegistration])
 
   const handleChange = (field: keyof typeof formData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }))
@@ -391,8 +397,8 @@ export default function ClientRegistrationPage() {
       newErrors.voivodeshipId = "Województwo jest wymagane"
     }
 
-    // Hasło i potwierdzenie (tylko przy rejestracji tradycyjnej, bez sesji social)
-    if (!session) {
+    // Hasło i potwierdzenie (tylko przy rejestracji e-mailem)
+    if (!socialRegistration) {
       if (!formData.password) {
         newErrors.password = "Hasło jest wymagane"
       } else if (formData.password.length < 8) {
@@ -449,8 +455,8 @@ export default function ClientRegistrationPage() {
         },
         body: JSON.stringify({
           email: formData.email,
-          password: session?.user ? undefined : formData.password,
-          isSocialRegistration: !!session?.user,
+          password: socialRegistration ? undefined : formData.password,
+          isSocialRegistration: !!socialRegistration,
           phoneVerificationToken,
           role: "CLIENT",
           referralToken: referralToken || undefined,
@@ -489,6 +495,19 @@ export default function ClientRegistrationPage() {
       // Wyczyść dane z localStorage po pomyślnej rejestracji
       localStorage.removeItem("client_registration_data")
 
+      // Adres z Google jest już potwierdzony, więc logujemy od razu — bez maila z linkiem
+      if (socialRegistration) {
+        const result = await signIn("social-registration", { redirect: false })
+        router.push(
+          result?.error
+            ? "/logowanie"
+            : referralToken
+              ? `/polecenie/${referralToken}`
+              : socialRegistration.callbackPath || "/panel-klienta"
+        )
+        return
+      }
+
       // Przekieruj na stronę sukcesu rejestracji z e-mailem w parametrze
       router.push(
         `/rejestracja/sukces?email=${encodeURIComponent(formData.email)}&role=CLIENT${referralToken ? `&referral=${referralToken}` : ""
@@ -522,6 +541,13 @@ export default function ClientRegistrationPage() {
         </CardHeader>
         <CardContent className="px-0">
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {socialRegistration && (
+              <SocialRegistrationBanner
+                info={socialRegistration}
+                hint="Uzupełnij formularz, aby założyć konto klienta."
+              />
+            )}
+
             {referralToken && (
               <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
                 <p className="font-semibold text-amber-100">
@@ -613,7 +639,7 @@ export default function ClientRegistrationPage() {
                   placeholder="twoj@email.com"
                   value={formData.email}
                   onChange={(e) => handleChange("email", e.target.value)}
-                  disabled={isLoading}
+                  disabled={isLoading || !!socialRegistration}
                   className={cn("h-11", errors.email && "border-destructive focus-visible:ring-destructive")}
                 />
                 {errors.email && (
@@ -846,7 +872,7 @@ export default function ClientRegistrationPage() {
                 </div>
               )}
 
-              {!session && (
+              {!socialRegistration && (
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="password" className={cn(errors.password && "text-destructive")}>Hasło *</Label>
@@ -960,7 +986,7 @@ export default function ClientRegistrationPage() {
             </div>
 
             <Button type="submit" className="w-full h-11" disabled={isLoading || isCheckingPhone}>
-              {isLoading ? "Rejestrowanie..." : session ? "Dokończ rejestrację" : "Zarejestruj się"}
+              {isLoading ? "Rejestrowanie..." : socialRegistration ? "Dokończ rejestrację" : "Zarejestruj się"}
             </Button>
           </form>
         </CardContent>
